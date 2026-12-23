@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --color-leaf: #1f6b45;
+  --color-forest: #124a2f;
+  --color-amber: #d9922b;
+  --color-danger: #b3261e;
+  --color-ink: #17231c;
+  --color-muted: #55645b;
+  --color-line: #d8e0da;
+  --color-mist: #eef4f0;
+}
+
+body { @apply bg-white font-sans text-ink; }
+:focus-visible { @apply outline-2 outline-offset-2 outline-amber; }
+
+@layer components {
+  .field { @apply h-11 rounded-md border border-line bg-white px-3 text-base text-ink; }
+  .btn { @apply inline-flex h-11 cursor-pointer items-center justify-center rounded-md bg-leaf px-4 font-semibold text-white hover:bg-forest disabled:cursor-default disabled:opacity-50; }
+  .btn-quiet { @apply inline-flex h-11 cursor-pointer items-center justify-center rounded-md border border-line bg-white px-4 font-semibold text-forest hover:bg-mist disabled:cursor-default disabled:opacity-50; }
+  .data { @apply w-full text-left text-sm; }
+  .data th { @apply border-b border-line py-2 pr-4 font-semibold text-muted; }
+  .data td { @apply border-b border-line py-2.5 pr-4 align-middle; }
+}
