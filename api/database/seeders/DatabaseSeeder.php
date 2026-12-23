@@ -36,7 +36,8 @@ class DatabaseSeeder extends Seeder
                 'notes' => 'Classe OMS à vérifier. Délai de réentrée : voir l\'étiquette.']);
         }
 
-        foreach (require __DIR__.'/modules.php' as $position => $module) {
+        $modules = json_decode(file_get_contents(base_path('../shared/modules.json')), true, flags: JSON_THROW_ON_ERROR);
+        foreach ($modules as $position => $module) {
             TrainingModule::firstOrCreate(['slug' => $module['slug']], [...$module, 'position' => $position + 1]);
         }
     }

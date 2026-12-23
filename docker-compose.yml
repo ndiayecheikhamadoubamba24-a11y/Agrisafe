@@ -1,0 +1,61 @@
+x-api: &api
+  build: { context: ., dockerfile: api/Dockerfile }
+  image: agrisafe-api
+  restart: unless-stopped
+  environment: &env
+    APP_NAME: AgriSafe
+    APP_ENV: ${APP_ENV:-production}
+    APP_DEBUG: ${APP_DEBUG:-false}
+    APP_KEY: ${APP_KEY:?à générer, voir .env.example}
+    APP_URL: ${APP_URL:-http://localhost:8000}
+    APP_TIMEZONE: Africa/Dakar
+    WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:8080}
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: info
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_DATABASE: agrisafe
+    DB_USERNAME: agrisafe
+    DB_PASSWORD: ${DB_PASSWORD:?à choisir, voir .env.example}
+    REDIS_HOST: redis
+    QUEUE_CONNECTION: redis
+    CACHE_STORE: redis
+    SESSION_DRIVER: array
+    SMS_PROVIDER: ${SMS_PROVIDER:-log}
+    SMS_API_URL: ${SMS_API_URL:-}
+    SMS_API_KEY: ${SMS_API_KEY:-}
+    EXPO_PUSH_TOKEN: ${EXPO_PUSH_TOKEN:-}
+  volumes: [files:/srv/api/storage/app]
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+
+services:
+  api:
+    <<: *api
+    # À placer derrière un proxy HTTPS ; le port n'est ouvert que sur la machine elle-même.
+    ports: ["127.0.0.1:8000:8000"]
+  worker:
+    <<: *api
+    command: php artisan queue:work --tries=3 --max-time=3600
+  scheduler:
+    <<: *api
+    command: php artisan schedule:work
+  postgres:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment: { POSTGRES_DB: agrisafe, POSTGRES_USER: agrisafe, POSTGRES_PASSWORD: "${DB_PASSWORD}" }
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: [CMD, pg_isready, -U, agrisafe], interval: 5s, retries: 20 }
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes: [redis:/data]
+  web:
+    build: { context: ., dockerfile: web/Dockerfile, args: { VITE_API_URL: "${APP_URL:-http://localhost:8000}" } }
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:80"]
+
+volumes: { db: , redis: , files: }

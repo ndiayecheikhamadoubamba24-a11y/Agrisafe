@@ -42,7 +42,8 @@ final class PullService
                 'id' => $p->id, 'name' => $p->name, 'active_substance' => $p->active_substance,
                 'who_class' => $p->who_class, 'reentry_hours' => $p->reentry_hours, 'active' => $p->active])->all(),
             'modules' => $changed(TrainingModule::with('audios'))->orderBy('position')->get()->map->toApi()->all(),
-            'completed_modules' => DB::table('module_progress')->where('user_id', $user->id)->pluck('module_id')->all(),
+            'completed_modules' => DB::table('module_progress')->join('training_modules as m', 'm.id', 'module_id')
+                ->where('user_id', $user->id)->pluck('m.slug')->all(),
             'zones' => DB::table('risk_zones')->where('active', true)->orderBy('name')->get(['id', 'name'])->all(),
             'facilities' => DB::table('health_facilities')->orderByRaw('zone_id = ? DESC, name', [$user->zone_id])
                 ->get(['id', 'name', 'phone', 'zone_id'])->all(),

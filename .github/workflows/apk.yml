@@ -1,0 +1,39 @@
+name: APK de test
+# Construit l'APK à installer directement sur les téléphones (pas de boutique d'applications).
+on:
+  workflow_dispatch:
+    inputs:
+      api_url: { description: "Adresse publique de l'API, sans / final", required: true, default: "https://api.agrisafe.example" }
+  push:
+    branches: [main]
+    paths: [mobile/package.json, mobile/app.json, .github/workflows/apk.yml]
+permissions: { contents: read }
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults: { run: { working-directory: mobile } }
+    env:
+      EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.API_URL || 'https://api.agrisafe.example' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      # Un APK par type de processeur : chacun reste sous la limite de 50 Mo.
+      - name: Construire
+        run: |
+          mkdir -p ../apk
+          for abi in armeabi-v7a arm64-v8a; do
+            (cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=$abi)
+            cp android/app/build/outputs/apk/release/app-release.apk ../apk/agrisafe-$abi.apk
+          done
+          ls -l ../apk
+      - name: Vérifier la limite de 50 Mo
+        run: test -z "$(find ../apk -size +50M)"
+      - uses: actions/upload-artifact@v4
+        with: { name: agrisafe-apk, path: apk/*.apk, retention-days: 30 }

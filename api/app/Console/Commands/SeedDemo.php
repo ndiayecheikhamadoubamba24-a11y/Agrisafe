@@ -28,7 +28,7 @@ class SeedDemo extends Command
         mt_srand(2027);
         $zones = DB::table('risk_zones')->orderBy('id')->pluck('id')->all();
         $products = [...Product::pluck('id')->take(6)->all(), null];
-        $modules = DB::table('training_modules')->pluck('id')->all();
+        $modules = DB::table('training_modules')->pluck('slug')->all();
         $cooperative = DB::table('cooperatives')->where('name', 'Coopérative fictive')->value('id')
             ?? DB::table('cooperatives')->insertGetId(['name' => 'Coopérative fictive', 'zone_id' => $zones[0]]);
         foreach ($zones as $i => $zone) {
@@ -62,7 +62,7 @@ class SeedDemo extends Command
             }
             foreach ($modules as $n => $module) {
                 if (mt_rand(0, 9) > $n + 2) {
-                    $ops[] = ['client_uuid' => (string) Str::uuid(), 'entity' => 'module_progress', 'client_ts' => now()->toIso8601String(), 'payload' => ['module_id' => $module]];
+                    $ops[] = ['client_uuid' => (string) Str::uuid(), 'entity' => 'module_progress', 'client_ts' => now()->toIso8601String(), 'payload' => ['module_slug' => $module]];
                 }
             }
             $sync->push($user, $ops, now()->toIso8601String());

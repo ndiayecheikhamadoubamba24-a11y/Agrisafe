@@ -1,0 +1,7 @@
+**/node_modules
+**/vendor
+**/.env
+**/dist
+.git
+mobile
+api/storage/logs/*

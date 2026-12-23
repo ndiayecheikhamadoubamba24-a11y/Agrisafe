@@ -254,9 +254,11 @@ final class PushService
 
     private function progress(User $subject, CarbonImmutable $at, array $data): void
     {
-        $data = $this->validate($data, ['module_id' => 'required|integer|exists:training_modules,id']);
+        // Le téléphone connaît les modules par leur identifiant texte, même avant la première synchronisation.
+        $data = $this->validate($data, ['module_slug' => 'required|string|exists:training_modules,slug']);
+        $module = DB::table('training_modules')->where('slug', $data['module_slug'])->value('id');
         DB::table('module_progress')->insertOrIgnore([
-            'user_id' => $subject->id, 'module_id' => $data['module_id'], 'completed_at' => $at]);
+            'user_id' => $subject->id, 'module_id' => $module, 'completed_at' => $at]);
     }
 
     private function requireConsent(User $subject, string $purpose): void
