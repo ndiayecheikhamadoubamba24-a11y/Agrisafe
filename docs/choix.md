@@ -17,6 +17,8 @@ Ce document note ce que les cahiers ne précisaient pas, et ce qui s'en écarte.
 
 Les points, seuils, produits et modules se changent dans **Administration**, sans mise à jour de l'application.
 
+Relevé du 23 décembre 2026 (Open-Meteo, Kolda, 16 au 26 décembre, prévisions comprises) : l'indice maximal va de 31,3 à 34,9 °C et dépasse 32 °C dix jours sur onze. Avec le seuil orange actuel, l'annonce du lendemain partirait donc presque chaque soir, même en saison fraîche.
+
 À Kolda en mars, l'indice de chaleur peut dépasser 39 °C presque tous les jours. Avec le seuil actuel, l'alerte rouge pourrait être quotidienne, et les SMS aussi. Regarder les valeurs réelles pendant deux semaines avant de figer le seuil.
 
 ## Écarts avec les cahiers
