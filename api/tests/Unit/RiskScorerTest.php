@@ -59,11 +59,39 @@ class RiskScorerTest extends TestCase
     public function test_alert_plan(): void
     {
         $rules = AlertPlanner::defaults();
-        $this->assertSame([], AlertPlanner::plan(38.9, 31.9, 17, $rules));
-        $this->assertSame([['level' => 'red', 'day' => 'today']], AlertPlanner::plan(39, 45, 6, $rules));
-        $this->assertCount(2, AlertPlanner::plan(39, 32, 17, $rules));
-        $this->assertSame([], AlertPlanner::plan(50, 50, 2, $rules), 'aucune alerte en pleine nuit');
-        $this->assertSame([], AlertPlanner::plan(null, null, 10, $rules));
+        $red = ['level' => 'red', 'day' => 'today'];
+        $this->assertSame([], AlertPlanner::plan(38.9, 31.9, [], 17, $rules));
+        $this->assertSame([$red], AlertPlanner::plan(39, 45, [], 6, $rules));
+        $this->assertCount(2, AlertPlanner::plan(39, 32, [], 17, $rules), 'semaine inconnue : on prévient');
+        $this->assertSame([], AlertPlanner::plan(50, 50, [], 2, $rules), 'aucune alerte en pleine nuit');
+        $this->assertSame([], AlertPlanner::plan(null, null, [], 10, $rules));
+    }
+
+    public function test_tomorrow_is_announced_only_when_heat_rises(): void
+    {
+        $rules = AlertPlanner::defaults();
+        $evening = fn (float $tomorrow, array $week) => array_column(AlertPlanner::plan(null, $tomorrow, $week, 17, $rules), 'day');
+        $this->assertSame([], $evening(34, [34, 33, 35, 34, 34, 33, 34]), 'chaleur habituelle');
+        $this->assertSame(['tomorrow'], $evening(37, [34, 34, 34, 34, 34, 34, 34]), '3 °C de plus que la semaine');
+        $this->assertSame(['tomorrow'], $evening(39, [38, 38, 38, 38, 38, 38, 38]), 'premier jour de danger');
+        $this->assertSame([], $evening(40, [39, 38, 38, 38, 38, 38, 38]), 'danger déjà connu cette semaine');
+        $this->assertSame([], $evening(31, [25, 25, 25, 25, 25, 25, 25]), 'sous le seuil');
+    }
+
+    public function test_red_alert_is_sent_every_dangerous_day(): void
+    {
+        $rules = AlertPlanner::defaults();
+        $this->assertSame([['level' => 'red', 'day' => 'today']], AlertPlanner::plan(42, 42, array_fill(0, 7, 42.0), 6, $rules));
+        $this->assertSame([['level' => 'red', 'day' => 'today']], AlertPlanner::plan(42, 42, array_fill(0, 7, 42.0), 17, $rules));
+    }
+
+    public function test_hours_to_avoid(): void
+    {
+        $rules = AlertPlanner::defaults();
+        $this->assertSame([12, 17], AlertPlanner::hoursToAvoid([10 => 33, 11 => 37, 12 => 39, 13 => 38, 16 => 41, 17 => 38], $rules));
+        $this->assertSame([11, 16], AlertPlanner::hoursToAvoid([10 => 31, 11 => 32, 15 => 36, 16 => 31], $rules));
+        $this->assertSame([null, null], AlertPlanner::hoursToAvoid([12 => 31], $rules));
+        $this->assertSame([null, null], AlertPlanner::hoursToAvoid([], $rules));
     }
 
     public function test_daily_max_ignores_hours_outside_work(): void

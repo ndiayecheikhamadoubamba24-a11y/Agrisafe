@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { translate } from '../i18n';
+import { alertBody, translate } from '../i18n';
 import { services } from '../store';
 import { api } from '../sync/client';
 
@@ -44,7 +44,7 @@ export async function notifyNewAlerts() {
   if (pushToken) return;
   for (const alert of fresh) {
     await Notifications.scheduleNotificationAsync({
-      content: { title: translate(profile.lang, `alerts.${alert.level}.title`), body: translate(profile.lang, `alerts.${alert.level}.body`) },
+      content: { title: translate(profile.lang, `alerts.${alert.level}.title`), body: alertBody(profile.lang, alert) },
       trigger: { channelId: CHANNEL },
     });
   }

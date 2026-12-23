@@ -4,12 +4,13 @@ import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore, useT } from '@/store';
+import { AdviceCard } from '@/ui/advice';
 import { C, Icon, LEVEL, Listen, P } from '@/ui';
 
 export default function Home() {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const { score, subject, pending, signedIn, syncing, alerts, treatments, profile } = useStore();
+  const { score, advice: daily, subject, pending, signedIn, syncing, alerts, treatments, profile } = useStore();
   if (!score) return null;
   const look = LEVEL[score.level];
   // Le motif le plus parlant de chacun des deux facteurs qui pèsent le plus.
@@ -42,6 +43,8 @@ export default function Home() {
         <Text style={s.bannerText}>{t('alerts.red.title')}</Text>
         <Icon name="chevron-right" size={32} color={C.white} />
       </Pressable>}
+      {/* Avec un symptôme grave, une seule consigne : aller au centre de santé. */}
+      {daily && !score.severe && <AdviceCard advice={daily} />}
       <View style={s.tiles}>
         <Tile icon="white-balance-sunny" label={t('home.declare')} to="/declare" main />
         <Tile icon="emoticon-sad-outline" label={t('home.symptoms')} to="/symptoms" main />

@@ -14,11 +14,19 @@ final class Messages
 
     public static function body(Alert $alert): string
     {
-        return __("alerts.$alert->level.body");
+        return self::text($alert, 'body');
     }
 
     public static function sms(Alert $alert): string
     {
-        return __("alerts.$alert->level.sms");
+        return self::text($alert, 'sms');
+    }
+
+    /** Avec les heures à éviter quand elles sont connues. */
+    private static function text(Alert $alert, string $kind): string
+    {
+        return $alert->avoid_from === null
+            ? __("alerts.$alert->level.$kind")
+            : __("alerts.$alert->level.{$kind}_hours", ['from' => $alert->avoid_from, 'to' => $alert->avoid_to]);
     }
 }

@@ -21,8 +21,9 @@ final class Settings
     {
         $row = DB::table('score_settings')->where('key', $key)->first();
 
+        // Une règle ajoutée depuis le dernier enregistrement prend sa valeur de départ.
         return $row
-            ? ['value' => json_decode($row->value, true), 'version' => $row->version]
+            ? ['value' => array_replace(self::defaults($key), json_decode($row->value, true)), 'version' => $row->version]
             : ['value' => self::defaults($key), 'version' => 1];
     }
 

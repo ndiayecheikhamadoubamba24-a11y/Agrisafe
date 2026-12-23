@@ -149,7 +149,7 @@ function Modules() {
 }
 
 // ---------------------------------------------------------------- Règles
-type AlertRules = Record<'orange' | 'red' | 'work_start' | 'work_end' | 'red_from' | 'red_until' | 'tomorrow_from' | 'tomorrow_until' | 'daily_max' | 'sms_delay_minutes', number>;
+type AlertRules = Record<'orange' | 'red' | 'jump' | 'work_start' | 'work_end' | 'red_from' | 'red_until' | 'tomorrow_from' | 'tomorrow_until' | 'daily_max' | 'sms_delay_minutes', number>;
 interface Settings { risk_rules: { value: RiskRules; version: number }; alert_rules: { value: AlertRules; version: number } }
 
 const RISK_FIELDS: [string, [string, string][]][] = [
@@ -161,7 +161,7 @@ const RISK_FIELDS: [string, [string, string][]][] = [
   ['Seuils des niveaux', [['levels.orange', 'Orange à partir de'], ['levels.red', 'Rouge à partir de']]],
 ];
 const ALERT_FIELDS: [string, [string, string][]][] = [
-  ['Seuils (indice de chaleur, °C)', [['orange', 'Orange, pour le lendemain'], ['red', 'Rouge, pour le jour même']]],
+  ['Seuils (indice de chaleur, °C)', [['orange', 'Forte chaleur (orange)'], ['red', 'Danger (rouge)'], ['jump', 'Annonce de la veille : degrés de plus que la semaine']]],
   ['Heures de travail étudiées', [['work_start', 'Début'], ['work_end', 'Fin']]],
   ['Heures d\'envoi', [['red_from', 'Rouge : dès'], ['red_until', 'Rouge : jusqu\'à'], ['tomorrow_from', 'Orange : dès'], ['tomorrow_until', 'Orange : jusqu\'à']]],
   ['Limites', [['daily_max', 'Alertes par personne et par jour'], ['sms_delay_minutes', 'Attente avant le SMS (minutes)']]],

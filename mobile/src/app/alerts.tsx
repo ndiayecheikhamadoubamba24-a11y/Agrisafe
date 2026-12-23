@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import { alertBody } from '@/i18n';
 import { useStore, useT } from '@/store';
 import { Icon, LEVEL, Listen, P, Screen } from '@/ui';
 
@@ -12,7 +13,7 @@ export default function Alerts() {
         const past = Date.parse(a.valid_to) < Date.now();
         const look = LEVEL[a.level];
         const title = t(`alerts.${a.level}.title`);
-        const body = t(`alerts.${a.level}.body`);
+        const body = alertBody(profile.lang, a);
         const date = new Date(a.valid_from).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
         return (
           <View key={a.id} style={{ backgroundColor: look.bg, opacity: past ? 0.55 : 1, borderRadius: 18, padding: 18, gap: 8 }}>

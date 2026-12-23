@@ -26,7 +26,7 @@ describe('score du jour sur le téléphone', () => {
     entity, payload: JSON.stringify(payload), subject_uuid: subject, client_ts: new Date(now.getTime() - daysAgo * 86_400_000).toISOString(),
   }) as OutboxRow;
   const base = { now, consents: ['collecte', 'sante'] as const, products: [], rules: DEFAULT_RULES, server: null, subject: null,
-    forecast: [{ day: localDay(now), heat_index: 40, temperature: 38, stale: false }] };
+    forecast: [{ day: localDay(now), heat_index: 40, temperature: 38, stale: false, level: 'red' as const, rising: false, avoid_from: 12, avoid_to: 18 }] };
   const score = (rows: OutboxRow[], extra: object = {}) => todayScore({ ...base, consents: [...base.consents], rows, ...extra });
 
   it('utilise la prévision déjà reçue et la journée déclarée', () => {

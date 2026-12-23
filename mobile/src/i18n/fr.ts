@@ -25,6 +25,13 @@ export const fr = {
   'home.alerts': 'Alertes', 'home.urgent': 'Urgence', 'home.profile': 'Mon profil', 'home.group': 'Mon groupe',
   'home.reentry': 'Un champ traité est encore dangereux.',
 
+  'tip.title.today': 'Conseil du jour', 'tip.title.tomorrow': 'Conseil pour demain',
+  'tip.stop': 'Danger de {from} h à {to} h. Arrêtez le travail au soleil.', 'tip.avoid': 'Évitez le gros travail de {from} h à {to} h.',
+  'tip.noHeat': 'Pas de forte chaleur prévue.', 'tip.heatUnknown': 'Météo inconnue. Évitez le gros travail de 11 h à 16 h.',
+  'tip.water': 'Au travail, buvez un verre d\'eau toutes les 20 minutes.', 'tip.drink': 'Buvez souvent.',
+  'tip.rising': 'La chaleur monte. Travaillez moins longtemps les premiers jours.', 'tip.rest': 'Faites souvent une pause à l\'ombre.',
+  'tip.reentry': 'Champ traité : n\'entrez pas avant {date}.', 'tip.epi': 'La dernière fois, il manquait : {items}. Mettez tout avant de traiter.',
+
   'sync.title': 'Envoi', 'sync.pending': '{n} à envoyer', 'sync.allSent': 'Tout est envoyé', 'sync.signIn': 'Connectez-vous pour envoyer',
   'sync.running': 'Envoi en cours…', 'sync.now': 'Envoyer maintenant', 'sync.offline': 'Pas de réseau. Vos données sont gardées sur le téléphone.',
   'sync.error': 'L\'envoi n\'a pas marché. Le téléphone réessaiera tout seul.', 'sync.last': 'Dernier envoi : {date}',
@@ -44,7 +51,9 @@ export const fr = {
   'symptoms.advice': 'Reposez-vous à l\'ombre. Buvez de l\'eau. Si ça continue, allez au centre de santé.',
 
   'alerts.none': 'Aucune alerte pour le moment.', 'alerts.needAccount': 'Connectez-vous et choisissez votre village pour recevoir les alertes.',
-  'alerts.red.title': 'Danger : chaleur très forte', 'alerts.red.body': 'Arrêtez le travail aux heures chaudes. Mettez-vous à l\'ombre. Buvez de l\'eau.',
+  'alerts.red.title': 'Danger : chaleur très forte', 'alerts.red.hours': 'Arrêtez le travail de {from} h à {to} h. Mettez-vous à l\'ombre. Buvez de l\'eau.',
+  'alerts.orange.hours': 'La chaleur monte. Évitez le gros travail de {from} h à {to} h. Travaillez tôt. Prenez de l\'eau.',
+  'alerts.red.body': 'Arrêtez le travail aux heures chaudes. Mettez-vous à l\'ombre. Buvez de l\'eau.',
   'alerts.orange.title': 'Forte chaleur', 'alerts.orange.body': 'Travaillez tôt le matin. Prenez de l\'eau. Faites des pauses à l\'ombre.',
   'alerts.past': 'Terminée', 'alerts.stale': 'Météo ancienne : restez prudent.',
 

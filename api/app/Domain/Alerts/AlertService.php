@@ -16,11 +16,12 @@ final class AlertService
         $rules = Settings::get('alert_rules')['value'];
         $today = $now->startOfDay();
         $heat = DB::table('heat_days')->where('zone_id', $zoneId)
-            ->whereIn('day', [$today->toDateString(), $today->addDay()->toDateString()])->get()->keyBy('day');
+            ->whereBetween('day', [$today->subDays(6)->toDateString(), $today->addDay()->toDateString()])->get()->keyBy('day');
+        $week = $heat->where('day', '<=', $today->toDateString())->map(fn ($row) => (float) $row->max_heat_index)->values()->all();
         $value = fn (CarbonImmutable $day) => ($row = $heat->get($day->toDateString())) ? (float) $row->max_heat_index : null;
 
         $created = 0;
-        foreach (AlertPlanner::plan($value($today), $value($today->addDay()), $now->hour, $rules) as $plan) {
+        foreach (AlertPlanner::plan($value($today), $value($today->addDay()), $week, $now->hour, $rules) as $plan) {
             $day = $plan['day'] === 'today' ? $today : $today->addDay();
             $row = $heat->get($day->toDateString());
             $alert = $this->create($zoneId, $plan['level'], $day, (float) $row->max_heat_index, $row->stale);
@@ -34,10 +35,12 @@ final class AlertService
     public function create(int $zoneId, string $level, CarbonImmutable $day, ?float $heatIndex, bool $stale = false): ?Alert
     {
         $rules = Settings::get('alert_rules')['value'];
+        $heat = DB::table('heat_days')->where('zone_id', $zoneId)->where('day', $day->toDateString())->first();
         $alert = Alert::firstOrCreate(
             ['zone_id' => $zoneId, 'type' => 'heat', 'level' => $level, 'alert_date' => $day->toDateString()],
             [
                 'heat_index' => $heatIndex, 'stale' => $stale,
+                'avoid_from' => $heat?->avoid_from, 'avoid_to' => $heat?->avoid_to,
                 'valid_from' => $day->setTime($rules['work_start'], 0), 'valid_to' => $day->setTime($rules['work_end'], 0),
                 'message_key' => "alert.heat.$level",
             ],

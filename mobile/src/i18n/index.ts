@@ -1,4 +1,4 @@
-import type { Lang } from '@shared/api';
+import type { HeatAlert, Lang } from '@shared/api';
 import { fr, type Key } from './fr';
 
 /**
@@ -16,4 +16,8 @@ export function translate(lang: Lang, key: Key, params: Record<string, string | 
   const text: string = translations[lang][key] ?? fr[key];
   return text.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? ''));
 }
+/** Consigne d'une alerte, avec les heures à éviter quand elles sont connues. */
+export const alertBody = (lang: Lang, a: HeatAlert): string => a.avoid_from !== null && a.avoid_to !== null
+  ? translate(lang, `alerts.${a.level}.hours`, { from: a.avoid_from, to: a.avoid_to })
+  : translate(lang, `alerts.${a.level}.body`);
 export type { Key };

@@ -15,6 +15,7 @@ class Alert extends Model
     {
         return ['id' => $this->id, 'zone_id' => $this->zone_id, 'type' => $this->type, 'level' => $this->level,
             'date' => $this->alert_date->toDateString(), 'heat_index' => $this->heat_index, 'stale' => $this->stale,
+            'avoid_from' => $this->avoid_from, 'avoid_to' => $this->avoid_to,
             'valid_from' => $this->valid_from->toIso8601String(), 'valid_to' => $this->valid_to->toIso8601String(),
             'message_key' => $this->message_key];
     }

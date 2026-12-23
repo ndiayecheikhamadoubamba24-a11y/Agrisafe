@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { openDb } from './db/open';
 import { type OutboxRow, Repo } from './db/repo';
 import { type Key, translate } from './i18n';
+import { type Advice, dailyAdvice } from './lib/advice';
 import { type ExposurePayload, localDay, todayScore, type TodayScore } from './lib/score';
 import { api, ApiError } from './sync/client';
 import { SyncEngine, type SyncOutcome } from './sync/engine';
@@ -17,7 +18,7 @@ interface State {
   ready: boolean; failed: boolean; onboarded: boolean; signedIn: boolean; profile: Profile; group: GroupMember[];
   /** Personne pour qui l'animateur saisit ; null = soi-même. */
   subject: GroupMember | null;
-  score: TodayScore | null; pending: number; rejected: OutboxRow[]; syncing: boolean; outcome: SyncOutcome | null; lastSync: string | null;
+  score: TodayScore | null; advice: Advice | null; pending: number; rejected: OutboxRow[]; syncing: boolean; outcome: SyncOutcome | null; lastSync: string | null;
   products: Product[]; modules: TrainingModule[]; completed: string[]; alerts: HeatAlert[]; treatments: Treatment[];
   zones: PullResult['zones']; facilities: PullResult['facilities']; reentryHours: number;
 }
@@ -25,7 +26,7 @@ interface State {
 export const useStore = create<State>(() => ({
   ready: false, failed: false, onboarded: false, signedIn: false,
   profile: { uuid: null, name: null, role: 'worker', lang: 'fr', crop: null, zone_id: null, consents: [] }, group: [], subject: null,
-  score: null, pending: 0, rejected: [], syncing: false, outcome: null, lastSync: null, products: [], modules: [], completed: [], alerts: [],
+  score: null, advice: null, pending: 0, rejected: [], syncing: false, outcome: null, lastSync: null, products: [], modules: [], completed: [], alerts: [],
   treatments: [], zones: [], facilities: [], reentryHours: 48,
 }));
 
@@ -58,8 +59,9 @@ export async function refresh() {
       until: new Date(Date.parse(p.treated_at) + p.reentry_hours * 3_600_000) };
   });
   const score = todayScore({ now, rows, consents: (subject ?? profile).consents, forecast, products, rules, server, subject: subject?.uuid ?? null });
+  const advice = dailyAdvice({ now, forecast, rows, subject: subject?.uuid ?? null, treatments });
   useStore.setState({ ready: true, onboarded, signedIn: token !== null, profile, group, subject, products, modules, completed, alerts, zones, facilities,
-    reentryHours, score, pending, rejected, lastSync, treatments });
+    reentryHours, score, advice, pending, rejected, lastSync, treatments });
 }
 
 /** Lance un envoi puis met l'écran à jour. Ne lève jamais d'erreur : la saisie est déjà en sécurité. */

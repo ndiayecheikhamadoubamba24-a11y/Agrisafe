@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Alerts\AlertPlanner;
 use App\Domain\Alerts\AlertService;
+use App\Domain\Risk\Settings;
 use App\Jobs\SendAlertPush;
 use App\Jobs\SendAlertSms;
 use Carbon\CarbonImmutable;
@@ -16,7 +18,7 @@ class AlertTest extends TestCase
     private function weather(float $temperature): array
     {
         $time = $t = $h = [];
-        foreach (range(-1, 3) as $day) {
+        foreach (range(-7, 3) as $day) {
             foreach (range(0, 23) as $hour) {
                 $time[] = today()->addDays($day)->setTime($hour, 0)->format('Y-m-d\TH:i');
                 $t[] = $hour === 14 ? $temperature : 25;
@@ -40,8 +42,10 @@ class AlertTest extends TestCase
         $this->travelTo(today()->setTime(16, 5));
         $this->artisan('agrisafe:weather')->assertSuccessful();
         $this->artisan('agrisafe:weather')->assertSuccessful();
-        $this->assertDatabaseCount('alerts', 6); // 3 zones, rouge aujourd'hui et orange demain
-        Queue::assertPushed(SendAlertPush::class, 6);
+        // 3 zones, rouge aujourd'hui. Pas d'annonce pour demain : la chaleur est la même depuis hier.
+        $this->assertDatabaseCount('alerts', 3);
+        $this->assertDatabaseHas('alerts', ['level' => 'red', 'avoid_from' => 14, 'avoid_to' => 15]);
+        Queue::assertPushed(SendAlertPush::class, 3);
     }
 
     public function test_weather_failure_keeps_last_value_marked_stale(): void
@@ -93,9 +97,29 @@ class AlertTest extends TestCase
     public function test_sms_text_fits_one_message(): void
     {
         foreach (['red', 'orange'] as $level) {
-            $text = __("alerts.$level.sms");
-            $this->assertLessThanOrEqual(160, strlen($text));
-            $this->assertSame(strlen($text), mb_strlen($text), 'pas d\'accent : sinon le SMS coûte double');
+            foreach (["alerts.$level.sms", "alerts.$level.sms_hours"] as $key) {
+                $text = __($key, ['from' => 10, 'to' => 18]);
+                $this->assertLessThanOrEqual(160, strlen($text));
+                $this->assertSame(strlen($text), mb_strlen($text), 'pas d\'accent : sinon le SMS coûte double');
+                $this->assertStringNotContainsString(':from', $text);
+            }
         }
+    }
+
+    public function test_phone_receives_level_and_hours_for_daily_advice(): void
+    {
+        Queue::fake();
+        Http::fake(['api.open-meteo.com/*' => Http::response($this->weather(36))]);
+        $this->artisan('agrisafe:weather')->assertSuccessful();
+        $forecast = $this->actingAs($this->user(), 'sanctum')->getJson('/api/v1/sync/pull')->assertOk()->json('forecast');
+        $today = collect($forecast)->firstWhere('day', today()->toDateString());
+        $this->assertSame(['orange', false, 14, 15], [$today['level'], $today['rising'], $today['avoid_from'], $today['avoid_to']]);
+    }
+
+    public function test_rules_saved_before_an_update_get_the_new_default(): void
+    {
+        $old = array_diff_key(AlertPlanner::defaults(), ['jump' => 0]);
+        Settings::put('alert_rules', ['orange' => 35] + $old, null);
+        $this->assertSame([35, 3], [Settings::get('alert_rules')['value']['orange'], Settings::get('alert_rules')['value']['jump']]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Sync;
 
+use App\Domain\Alerts\AlertPlanner;
 use App\Domain\Risk\ScoreService;
 use App\Domain\Risk\Settings;
 use App\Models\Alert;
@@ -33,10 +34,7 @@ final class PullService
             'score' => $this->scores->compute($user, $today)->toApi(),
             'risk_rules' => Settings::get('risk_rules'),
             'alert_rules' => Settings::get('alert_rules'),
-            'forecast' => DB::table('heat_days')->where('zone_id', $user->zone_id)
-                ->where('day', '>=', $today->subDays(1)->toDateString())->orderBy('day')->get()
-                ->map(fn ($d) => ['day' => $d->day, 'heat_index' => (float) $d->max_heat_index,
-                    'temperature' => (float) $d->max_temperature, 'stale' => $d->stale])->all(),
+            'forecast' => $this->forecast($user->zone_id, $today),
             'alerts' => $alerts->map->toApi()->all(),
             'products' => $changed(Product::query())->orderBy('id')->get()->map(fn ($p) => [
                 'id' => $p->id, 'name' => $p->name, 'active_substance' => $p->active_substance,
@@ -50,6 +48,25 @@ final class PullService
             'default_reentry_hours' => config('agrisafe.default_reentry_hours'),
             'group' => $user->role === 'facilitator' ? $this->group($user) : [],
         ];
+    }
+
+    /** Prévisions avec le niveau et les heures à éviter : le téléphone en tire le conseil du jour, même sans réseau. */
+    private function forecast(?int $zoneId, CarbonImmutable $today): array
+    {
+        $rules = Settings::get('alert_rules')['value'];
+        $days = DB::table('heat_days')->where('zone_id', $zoneId)
+            ->where('day', '>=', $today->subDays(8)->toDateString())->orderBy('day')->get();
+
+        return $days->where('day', '>=', $today->subDay()->toDateString())->map(function ($d) use ($days, $rules) {
+            $weekBefore = CarbonImmutable::parse($d->day)->subDays(7)->toDateString();
+            $week = $days->where('day', '>=', $weekBefore)->where('day', '<', $d->day)
+                ->map(fn ($w) => (float) $w->max_heat_index)->values()->all();
+            $index = (float) $d->max_heat_index;
+
+            return ['day' => $d->day, 'heat_index' => $index, 'temperature' => (float) $d->max_temperature, 'stale' => $d->stale,
+                'level' => AlertPlanner::level($index, $rules), 'rising' => AlertPlanner::isRising($index, $week, $rules),
+                'avoid_from' => $d->avoid_from, 'avoid_to' => $d->avoid_to];
+        })->values()->all();
     }
 
     public function profile(User $user): array

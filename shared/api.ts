@@ -22,13 +22,20 @@ export interface TrainingModule {
   audios: { lang: Lang; size_bytes: number; url: string; updated_at: string }[];
 }
 export interface HeatAlert {
-  id: number; level: 'orange' | 'red'; date: string; heat_index: number | null; stale: boolean; valid_from: string; valid_to: string;
+  id: number; level: 'orange' | 'red'; date: string; heat_index: number | null; stale: boolean;
+  avoid_from: number | null; avoid_to: number | null; valid_from: string; valid_to: string;
 }
 export interface ServerScore {
   date: string; total: number; level: Level; items: Factor[]; severe_symptom: boolean; heat_unknown: boolean;
   heat_index: number | null; heat_stale: boolean;
 }
-export interface ForecastDay { day: string; heat_index: number; temperature: number; stale: boolean }
+export interface ForecastDay {
+  day: string; heat_index: number; temperature: number; stale: boolean; level: Level;
+  /** Chaleur nettement plus forte que la semaine passée. */
+  rising: boolean;
+  /** Heures à éviter ; null si aucune forte chaleur n'est prévue. */
+  avoid_from: number | null; avoid_to: number | null;
+}
 export interface GroupMember { uuid: string; name: string; crop: string | null; zone_id: number | null; consents: Consent[] }
 export interface PullResult {
   cursor: string; profile: Profile; score: ServerScore; risk_rules: { value: RiskRules; version: number };

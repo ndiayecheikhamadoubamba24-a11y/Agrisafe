@@ -42,10 +42,10 @@ final class WeatherService
         return true;
     }
 
-    /** @return array<string, array{max_heat_index: float, max_temperature: float}> */
+    /** @return array<string, array{max_heat_index: float, max_temperature: float, avoid_from: ?int, avoid_to: ?int}> */
     public static function dailyMax(array $hourly, array $rules): array
     {
-        $days = [];
+        $days = $hours = [];
         foreach ($hourly['time'] as $i => $time) {
             $temperature = $hourly['temperature_2m'][$i] ?? null;
             $humidity = $hourly['relative_humidity_2m'][$i] ?? null;
@@ -55,8 +55,12 @@ final class WeatherService
             }
             $day = substr($time, 0, 10);
             $index = round(HeatIndex::celsius($temperature, $humidity), 1);
+            $hours[$day][$hour] = $index;
             $days[$day]['max_heat_index'] = max($days[$day]['max_heat_index'] ?? -99, $index);
             $days[$day]['max_temperature'] = max($days[$day]['max_temperature'] ?? -99, $temperature);
+        }
+        foreach ($hours as $day => $values) {
+            [$days[$day]['avoid_from'], $days[$day]['avoid_to']] = AlertPlanner::hoursToAvoid($values, $rules);
         }
 
         return $days;
@@ -77,7 +81,8 @@ final class WeatherService
         foreach ([$today, $today->addDay()] as $day) {
             DB::table('heat_days')->insertOrIgnore([
                 'zone_id' => $zoneId, 'day' => $day->toDateString(), 'max_heat_index' => $last->max_heat_index,
-                'max_temperature' => $last->max_temperature, 'stale' => true, 'fetched_at' => $last->fetched_at,
+                'max_temperature' => $last->max_temperature,
+                'avoid_from' => $last->avoid_from, 'avoid_to' => $last->avoid_to, 'stale' => true, 'fetched_at' => $last->fetched_at,
             ]);
         }
     }
